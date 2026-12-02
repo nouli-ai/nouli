@@ -174,8 +174,7 @@ impl<'a> App<'a> {
                     .repl
                     .ledger()
                     .and_then(|ledger| ledger.session(session).map_err(|error| error.report()))
-                    .map(|session| session.defaults)
-                    .unwrap_or_default(),
+                    .map_or_default(|session| session.defaults),
                 _ => ModelSelection::default(),
             }
         };

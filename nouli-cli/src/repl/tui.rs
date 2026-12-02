@@ -301,8 +301,7 @@ impl<'a> App<'a> {
                     .session(&self.repl.selector())
                     .map_err(|error| error.report())
             })
-            .map(|session| session.defaults)
-            .unwrap_or_default();
+            .map_or_default(|session| session.defaults);
         self.selected_model = crate::selection::model(
             Some(&self.repl.settings.config),
             &[&self.repl.model, &session],

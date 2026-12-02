@@ -152,16 +152,13 @@ impl References<'_> {
             session: self.result.session,
             node: Some(self.definition.nodes[index].id.clone()),
             turn: self.turn(index),
-            attempts: self
-                .inspection
-                .map(|inspection| {
-                    inspection.nodes[index]
-                        .attempts
-                        .iter()
-                        .map(|attempt| attempt.intent.id)
-                        .collect()
-                })
-                .unwrap_or_default(),
+            attempts: self.inspection.map_or_default(|inspection| {
+                inspection.nodes[index]
+                    .attempts
+                    .iter()
+                    .map(|attempt| attempt.intent.id)
+                    .collect()
+            }),
         }
     }
 }

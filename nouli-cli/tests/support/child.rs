@@ -1,15 +1,32 @@
-//! Cargo builds the fixture as an example next to each test profile's deps.
-use std::{path::PathBuf, process::Command};
+//! Cargo builds the fixture as an example in each test profile's directory.
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
-pub fn executable() -> PathBuf {
-    let current = std::env::current_exe().expect("test executable path");
-    let profile = current
-        .parent()
-        .and_then(std::path::Path::parent)
-        .expect("Cargo test profile");
+fn fixture(profile: &Path) -> PathBuf {
     profile
         .join("examples")
         .join(format!("nouli-test-child{}", std::env::consts::EXE_SUFFIX))
+}
+
+/// Test executables sit at different depths below the profile directory
+/// depending on Cargo's build-dir layout, so search the ancestors for it.
+pub fn executable() -> PathBuf {
+    let current = std::env::current_exe().expect("test executable path");
+    current
+        .ancestors()
+        .skip(1)
+        .map(fixture)
+        .find(|candidate| candidate.is_file())
+        .unwrap_or_else(|| {
+            fixture(
+                current
+                    .parent()
+                    .and_then(Path::parent)
+                    .expect("Cargo test profile"),
+            )
+        })
 }
 
 pub fn command(mode: &str) -> Command {
