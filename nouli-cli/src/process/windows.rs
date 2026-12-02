@@ -5,11 +5,10 @@ use super::{Limits, RunError, job::Job};
 use std::{
     fs,
     io::{self, Read, Write},
-    mem::{size_of, zeroed},
     os::windows::{
         fs::MetadataExt,
-        io::{AsRawHandle, FromRawHandle, OwnedHandle},
-        process::CommandExt,
+        io::AsRawHandle,
+        process::{ChildExt, CommandExt},
     },
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -20,44 +19,21 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 use windows_sys::Win32::{
-    Foundation::{ERROR_BROKEN_PIPE, INVALID_HANDLE_VALUE},
+    Foundation::ERROR_BROKEN_PIPE,
     System::{
-        Diagnostics::ToolHelp::{
-            CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
-        },
         Pipes::PeekNamedPipe,
-        Threading::{
-            CREATE_NO_WINDOW, CREATE_SUSPENDED, OpenThread, ResumeThread, THREAD_SUSPEND_RESUME,
-        },
+        Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED, ResumeThread},
     },
 };
 
 fn resume(child: &Child) -> io::Result<()> {
-    // Rust 1.99 does not expose the initial thread handle. A suspended, newly
-    // created process has its initial thread; find/open it before any code runs.
-    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
-    if snapshot == INVALID_HANDLE_VALUE {
+    // The child was created suspended, so its main thread has not run yet.
+    // SAFETY: `main_thread_handle` borrows the CreateProcessW thread handle,
+    // which stays valid for as long as `child` does.
+    if unsafe { ResumeThread(child.main_thread_handle().as_raw_handle()) } == u32::MAX {
         return Err(io::Error::last_os_error());
     }
-    let snapshot = unsafe { OwnedHandle::from_raw_handle(snapshot) };
-    let mut entry: THREADENTRY32 = unsafe { zeroed() };
-    entry.dwSize = u32::try_from(size_of::<THREADENTRY32>()).expect("thread info fits u32");
-    let mut available = unsafe { Thread32First(snapshot.as_raw_handle(), &raw mut entry) };
-    while available != 0 {
-        if entry.th32OwnerProcessID == child.id() {
-            let handle = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID) };
-            if handle.is_null() {
-                return Err(io::Error::last_os_error());
-            }
-            let thread = unsafe { OwnedHandle::from_raw_handle(handle) };
-            if unsafe { ResumeThread(thread.as_raw_handle()) } == u32::MAX {
-                return Err(io::Error::last_os_error());
-            }
-            return Ok(());
-        }
-        available = unsafe { Thread32Next(snapshot.as_raw_handle(), &raw mut entry) };
-    }
-    Err(io::Error::other("suspended child thread is unavailable"))
+    Ok(())
 }
 
 fn office_directory(command: &Command, limits: Option<Limits>) -> Option<(PathBuf, u64)> {

@@ -238,8 +238,7 @@ impl App<'_> {
                 .references
                 .root
                 .as_deref()
-                .map(super::attachments::discover)
-                .unwrap_or_default();
+                .map_or_default(super::attachments::discover);
             match self
                 .repl
                 .ledger()

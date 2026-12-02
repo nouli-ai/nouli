@@ -204,7 +204,7 @@ pub(crate) fn configure(file: &Path, options: &Connect) -> Result<ModelSelection
         return Err(SetupError::Exists);
     }
     let protocol = choose_protocol(options, recipe, interactive)?;
-    let mut connection = recipe.map(|r| r.connection.clone()).unwrap_or_default();
+    let mut connection = recipe.map_or_default(|r| r.connection.clone());
     if let Some(binding) = options.binding {
         connection.binding = Some(binding.into());
     }

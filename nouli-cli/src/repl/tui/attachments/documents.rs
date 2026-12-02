@@ -216,8 +216,7 @@ fn sheet_cell(
         _ => formulas
             .get_value(position)
             .filter(|s| !s.is_empty())
-            .map(|formula| format!("={formula} (no cached result)"))
-            .unwrap_or_default(),
+            .map_or_default(|formula| format!("={formula} (no cached result)")),
     }
 }
 

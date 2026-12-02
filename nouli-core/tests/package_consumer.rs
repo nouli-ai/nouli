@@ -23,8 +23,7 @@ impl Drop for Temporary {
 #[ignore = "builds a separate application; run explicitly in the platform validation job"]
 fn an_independent_application_uses_the_packaged_core() {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let target = std::env::current_exe().unwrap();
-    let target = target.parent().unwrap().parent().unwrap().parent().unwrap();
+    let target = Path::new(env!("CARGO_TARGET_TMPDIR")).parent().unwrap();
     let cargo = env!("CARGO");
     run(Command::new(cargo)
         .current_dir(workspace)
