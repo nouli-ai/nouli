@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-02
+
 ### Changed
 
 - Building `nouli-core` or the CLI from source now requires Rust 1.100.1 or newer.

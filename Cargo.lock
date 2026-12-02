@@ -1627,7 +1627,7 @@ dependencies = [
 
 [[package]]
 name = "nouli-cli"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "base64",
  "calamine",
@@ -1666,7 +1666,7 @@ dependencies = [
 
 [[package]]
 name = "nouli-core"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "base64",
  "flate2",
